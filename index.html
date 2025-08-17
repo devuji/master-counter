@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>96 Crore Naam Japa Counter</title>
+  <meta name="description" content="Personal + global japa counter with 96 crore goal. Offline-ready, localStorage, export/import JSON/CSV." />
+  <style>
+    :root{
+      --bg: #f7f8ff;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --primary:#4f46e5;
+      --primary-weak:#eef2ff;
+      --success:#10b981;
+      --warn:#f59e0b;
+      --danger:#ef4444;
+      --radius: 16px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Noto Sans", "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--ink); background:linear-gradient(180deg,#f1f5ff, #fff);
+    }
+    header{
+      position:sticky; top:0; backdrop-filter: blur(6px);
+      background:rgba(255,255,255,0.7); border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:16px}
+    .row{display:grid; gap:16px}
+    @media(min-width:900px){.row.cols-3{grid-template-columns:repeat(3,1fr)}}
+    @media(min-width:700px){.row.cols-2{grid-template-columns:repeat(2,1fr)}}
+
+    .title{display:flex; align-items:center; gap:12px}
+    .logo{display:grid; place-items:center; width:40px; height:40px; background:var(--primary-weak); color:var(--primary); border-radius:12px; font-weight:800}
+    .muted{color:var(--muted)}
+
+    .card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow: 0 4px 16px rgba(15,23,42,0.06)}
+    .card h3{margin:0 0 8px 0}
+    .kpi{font-size:28px; font-weight:800}
+    .small{font-size:12px}
+
+    .progress{height:10px; width:100%; background:#f3f4f6; border-radius:999px; overflow:hidden; border:1px solid var(--border)}
+    .progress > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--primary), #22c55e)}
+
+    .grid{display:grid; gap:12px}
+    .grid.two{grid-template-columns:1fr auto}
+    .grid.auto-3{grid-template-columns:repeat(3,auto); gap:8px}
+
+    button, input, select{font:inherit}
+    button{cursor:pointer; border:1px solid var(--border); background:#fff; padding:10px 14px; border-radius:12px}
+    button.primary{background:var(--primary); color:#fff; border-color:transparent}
+    button.ghost{background:#fff}
+    button.danger{background:#fee2e2; border-color:#fecaca; color:#b91c1c}
+    button.warn{background:#fff7ed; border-color:#fed7aa; color:#b45309}
+    button:active{transform:translateY(1px)}
+
+    input[type="number"], input[type="text"], input[type="file"], select{
+      width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:#fff
+    }
+
+    table{width:100%; border-collapse:collapse}
+    th,td{padding:8px 10px; border-bottom:1px solid var(--border); font-size:14px}
+    th{text-align:left; color:var(--muted)}
+    tbody tr:hover{background:#fafafa}
+    .nowrap{white-space:nowrap}
+    footer{padding:32px 16px; color:var(--muted); text-align:center}
+    .pill{display:inline-block; padding:2px 8px; border:1px solid var(--border); border-radius:999px; font-size:12px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="display:flex; justify-content:space-between; align-items:center; gap:16px">
+      <div class="title">
+        <div class="logo">ॐ</div>
+        <div>
+          <div style="font-weight:800; font-size:18px">96 Crore Naam Japa Counter</div>
+          <div class="small muted">Track personal + global progress. Data saved in your browser.</div>
+        </div>
+      </div>
+      <div class="small">Goal: <b id="goalReadable">—</b></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- KPI Cards -->
+    <section class="row cols-3">
+      <div class="card">
+        <h3>Global Progress</h3>
+        <div class="progress" aria-label="Global progress"><i id="gProgressBar"></i></div>
+        <div class="grid two" style="margin-top:6px">
+          <div class="small">Total: <b id="gTotal">0</b></div>
+          <div class="small" style="text-align:right"><b id="gPct">0%</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Personal Total</h3>
+        <div class="kpi" id="pTotal">0</div>
+        <div class="progress" aria-label="Personal progress"><i id="pProgressBar"></i></div>
+        <div class="grid two" style="margin-top:6px">
+          <div class="small">Personal Goal: <b id="pGoalReadable">—</b></div>
+          <div class="small" style="text-align:right"><b id="pPct">0%</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Today & Week</h3>
+        <div class="grid two">
+          <div>
+            <div class="small muted">Today</div>
+            <div class="kpi" id="todayTotal">0</div>
+          </div>
+          <div>
+            <div class="small muted">Last 7 days</div>
+            <div class="kpi" id="weekTotal">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Add -->
+    <section class="row cols-2" style="margin-top:16px">
+      <div class="card">
+        <h3>Add Japa</h3>
+        <div class="grid" style="margin-top:8px">
+          <label class="small muted">Quick add (e.g., one round = 108)</label>
+          <div class="grid auto-3">
+            <button class="ghost" data-add="108">+108</button>
+            <button class="ghost" data-add="216">+216</button>
+            <button class="ghost" data-add="1000">+1000</button>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:12px">
+          <label class="small muted">Custom add</label>
+          <div class="grid two">
+            <input id="customAdd" type="number" inputmode="numeric" placeholder="Enter count (e.g., 54)" />
+            <button class="primary" id="addBtn">Add</button>
+          </div>
+          <input id="note" type="text" placeholder="Optional note (time/place)" />
+          <div class="grid auto-3" style="margin-top:8px">
+            <button id="undoBtn" class="warn">Undo last</button>
+            <button id="resetBtn" class="danger">Reset all</button>
+            <button id="shareBtn" class="ghost">Share progress</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Settings</h3>
+        <div class="grid">
+          <label class="small muted">Your Name</label>
+          <input id="name" type="text" placeholder="Your name"/>
+
+          <label class="small muted">Personal Goal (counts)</label>
+          <input id="personalGoal" type="number" inputmode="numeric" placeholder="e.g., 10800"/>
+
+          <div class="grid two">
+            <div>
+              <label class="small muted">Global Goal (crore)</label>
+              <input id="globalCrore" type="number" step="0.01" />
+            </div>
+            <div>
+              <label class="small muted">Others' Contribution</label>
+              <input id="others" type="number" inputmode="numeric" />
+            </div>
+          </div>
+
+          <div class="grid auto-3" style="margin-top:8px">
+            <button id="exportJson" class="ghost">Export JSON</button>
+            <button id="exportCsv" class="ghost">Export CSV</button>
+            <label for="importFile" class="pill" style="display:grid; place-items:center; cursor:pointer">Import JSON</label>
+            <input id="importFile" type="file" accept="application/json" style="display:none"/>
+          </div>
+          <div class="small muted">Tip: Everything saves automatically to your browser (localStorage).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section class="card" style="margin-top:16px">
+      <h3>History</h3>
+      <div class="small muted">Most recent first</div>
+      <div style="max-height:320px; overflow:auto; margin-top:8px">
+        <table>
+          <thead>
+            <tr>
+              <th class="nowrap">When</th>
+              <th>Delta</th>
+              <th>Note</th>
+              <th>ID</th>
+            </tr>
+          </thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Made with ❤ for satsang. Works offline (no internet needed after load). Keep tab open or add to home screen.
+  </footer>
+
+  <script>
+    // ------- Helpers -------
+    const LS = {
+      profile: 'japa_profile_v1',
+      entries: 'japa_entries_v1',
+      global:  'japa_global_v1'
+    };
+
+    function formatIndian(n){
+      n = Math.trunc(Number(n)||0).toString();
+      let last = n.slice(-3), other = n.slice(0,-3);
+      if(other) last = ',' + last;
+      return (other.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + last) || '0';
+    }
+    const croreToNum = cr => Math.round((Number(cr)||0) * 10000000);
+
+    function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2)); }
+
+    function save(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+    function load(key, fallback){ try{ return JSON.parse(localStorage.getItem(key)) ?? fallback }catch{ return fallback } }
+
+    // ------- State -------
+    const state = {
+      profile: load(LS.profile, { name: 'Devesh', personalGoal: 10800 }),
+      entries: load(LS.entries, []),
+      global:  load(LS.global, { globalGoalCrore: 96, othersContribution: 0 })
+    };
+
+    // ------- DOM -------
+    const el = id => document.getElementById(id);
+
+    const gProgressBar = el('gProgressBar');
+    const gTotalEl     = el('gTotal');
+    const gPctEl       = el('gPct');
+    const pTotalEl     = el('pTotal');
+    const pPctEl       = el('pPct');
+    const pProgressBar = el('pProgressBar');
+    const todayTotalEl = el('todayTotal');
+    const weekTotalEl  = el('weekTotal');
+    const historyBody  = el('history');
+    const goalReadable = el('goalReadable');
+    const pGoalReadable= el('pGoalReadable');
+
+    // Inputs
+    const customAddInp = el('customAdd');
+    const noteInp      = el('note');
+    const nameInp      = el('name');
+    const personalGoalInp = el('personalGoal');
+    const globalCroreInp  = el('globalCrore');
+    const othersInp       = el('others');
+
+    // Buttons
+    document.querySelectorAll('[data-add]').forEach(btn=>{
+      btn.addEventListener('click', ()=> addEntry(Number(btn.dataset.add), btn.textContent));
+    });
+    el('addBtn').addEventListener('click', ()=> addEntry(Number(customAddInp.value||0), noteInp.value||''));
+    el('undoBtn').addEventListener('click', undoLast);
+    el('resetBtn').addEventListener('click', resetAll);
+    el('shareBtn').addEventListener('click', shareProgress);
+    el('exportJson').addEventListener('click', exportJSON);
+    el('exportCsv').addEventListener('click', exportCSV);
+    el('importFile').addEventListener('change', e=> importJSON(e.target.files?.[0]));
+
+    nameInp.addEventListener('input', ()=> { state.profile.name = nameInp.value; persist(); render(); });
+    personalGoalInp.addEventListener('input', ()=> { state.profile.personalGoal = Number(personalGoalInp.value||0); persist(); render(); });
+    globalCroreInp.addEventListener('input', ()=> { state.global.globalGoalCrore = Number(globalCroreInp.value||0); persist(); render(); });
+    othersInp.addEventListener('input', ()=> { state.global.othersContribution = Number(othersInp.value||0); persist(); render(); });
+
+    // Init input values
+    function hydrateInputs(){
+      nameInp.value = state.profile.name || '';
+      personalGoalInp.value = state.profile.personalGoal || 0;
+      globalCroreInp.value = state.global.globalGoalCrore || 0;
+      othersInp.value = state.global.othersContribution || 0;
+    }
+
+    // ------- Logic -------
+    function addEntry(delta, note=''){
+      if(!delta || isNaN(delta)) return;
+      const entry = { id: uid(), ts: new Date().toISOString(), delta: Number(delta), note };
+      state.entries.unshift(entry);
+      persist();
+      customAddInp.value = '';
+      noteInp.value = '';
+      render();
+    }
+
+    function undoLast(){
+      if(state.entries.length){ state.entries.shift(); persist(); render(); }
+    }
+
+    function resetAll(){
+      if(!confirm('Reset all entries and extra contribution?')) return;
+      state.entries = [];
+      state.global.othersContribution = 0;
+      persist(); render();
+    }
+
+    function shareProgress(){
+      const { personalGoal } = state.profile;
+      const { globalGoalCrore } = state.global;
+      const personalTotal = sum(state.entries.map(e=>e.delta));
+      const globalGoal = croreToNum(globalGoalCrore);
+      const globalTotal = personalTotal + Number(state.global.othersContribution||0);
+      const pct = globalGoal ? ((globalTotal/globalGoal)*100).toFixed(2) : '0';
+
+      const text = `Japa update by ${state.profile.name||'—'}: Personal ${formatIndian(personalTotal)}. Global ${formatIndian(globalTotal)} / ${formatIndian(globalGoal)} (${pct}%).`;
+      if (navigator.share){ navigator.share({ text, title:'Japa Progress' }).catch(()=>{}); }
+      else { navigator.clipboard.writeText(text).then(()=> alert('Copied summary to clipboard!')); }
+    }
+
+    function exportJSON(){
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `japa-${new Date().toISOString().slice(0,10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV(){
+      const header = 'id,datetime,delta,note\n';
+      const rows = state.entries.slice().reverse().map(e => `${e.id},${e.ts},${e.delta},"${(e.note||'').replaceAll('"','""')}"`).join('\n');
+      const blob = new Blob([header + rows], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `japa-entries-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function importJSON(file){
+      if(!file) return; const text = await file.text();
+      try{ const data = JSON.parse(text);
+        if(data.profile) state.profile = data.profile;
+        if(data.entries) state.entries = data.entries;
+        if(data.global)  state.global  = data.global;
+        persist(); hydrateInputs(); render();
+      }catch{ alert('Invalid JSON file'); }
+    }
+
+    function persist(){ save(LS.profile, state.profile); save(LS.entries, state.entries); save(LS.global, state.global); }
+
+    const sum = arr => arr.reduce((s,v)=> s+Number(v||0), 0);
+
+    function stats(){
+      const personalTotal = sum(state.entries.map(e=>e.delta));
+      const today = new Date().toISOString().slice(0,10);
+      const todayTotal = sum(state.entries.filter(e => e.ts.slice(0,10) === today).map(e=>e.delta));
+      const start = new Date(); start.setDate(start.getDate()-6); start.setHours(0,0,0,0);
+      const weekTotal = sum(state.entries.filter(e => new Date(e.ts) >= start).map(e=>e.delta));
+
+      const globalGoal = croreToNum(state.global.globalGoalCrore);
+      const globalTotal = personalTotal + Number(state.global.othersContribution||0);
+      const gPct = globalGoal ? (globalTotal / globalGoal) : 0;
+      const pPct = (state.profile.personalGoal||0) ? (personalTotal / state.profile.personalGoal) : 0;
+
+      return { personalTotal, todayTotal, weekTotal, globalGoal, globalTotal, gPct, pPct };
+    }
+
+    function render(){
+      const s = stats();
+      // KPIs
+      gTotalEl.textContent = formatIndian(s.globalTotal);
+      gPctEl.textContent = ((s.gPct*100).toFixed(2)) + '%';
+      pTotalEl.textContent = formatIndian(s.personalTotal);
+      pPctEl.textContent = ((s.pPct*100).toFixed(2)) + '%';
+      todayTotalEl.textContent = formatIndian(s.todayTotal);
+      weekTotalEl.textContent = formatIndian(s.weekTotal);
+      goalReadable.textContent = formatIndian(s.globalGoal);
+      pGoalReadable.textContent = formatIndian(state.profile.personalGoal||0);
+
+      // Bars
+      gProgressBar.style.width = Math.min(100, s.gPct*100) + '%';
+      pProgressBar.style.width = Math.min(100, s.pPct*100) + '%';
+
+      // History
+      historyBody.innerHTML = state.entries.map(e => `
+        <tr>
+          <td class="nowrap">${new Date(e.ts).toLocaleString()}</td>
+          <td class="nowrap">+${formatIndian(e.delta)}</td>
+          <td>${(e.note||'')}</td>
+          <td class="small muted">${e.id}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Initial
+    hydrateInputs();
+    render();
+
+    // Optional: PWA-lite add-to-home (no SW to keep simple). Works offline via cache once loaded by browser.
+  </script>
+</body>
+</html>
